@@ -2,17 +2,27 @@
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 
-// Generate JWT Token
+/* =========================================
+   GENERATE JWT TOKEN
+========================================= */
+
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, {
-    expiresIn: process.env.JWT_EXPIRES_IN || "1d"
-  });
+  return jwt.sign(
+    { id },
+    process.env.JWT_SECRET,
+    {
+      expiresIn: process.env.JWT_EXPIRES_IN || "1d"
+    }
+  );
 };
 
-// Register User
+/* =========================================
+   REGISTER USER - ADMIN APPROVAL REQUIRED
+========================================= */
+
 exports.register = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {};
 
     if (
       typeof name !== "string" ||
@@ -22,23 +32,35 @@ exports.register = async (req, res) => {
       !email.trim()
     ) {
       return res.status(400).json({
+        success: false,
         message: "All fields are required"
       });
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      return res.status(400).json({
-        message: "Invalid email address"
-      });
-    }
-
-    if (password.length < 8 || Buffer.byteLength(password) > 72) {
-      return res.status(400).json({
-        message: "Password must be at least 8 characters and at most 72 bytes"
-      });
-    }
-
     const normalizedEmail = email.trim().toLowerCase();
+    const normalizedName = name.trim();
+
+    if (
+      normalizedName.length > 100 ||
+      normalizedEmail.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid name or email address"
+      });
+    }
+
+    if (
+      password.length < 8 ||
+      Buffer.byteLength(password, "utf8") > 72
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Password must be at least 8 characters and at most 72 bytes"
+      });
+    }
 
     const existingUser = await User.findOne({
       email: normalizedEmail
@@ -46,57 +68,69 @@ exports.register = async (req, res) => {
 
     if (existingUser) {
       return res.status(409).json({
+        success: false,
         message: "Email already registered"
       });
     }
 
-    const user = await User.create({
-      name: name.trim(),
+    await User.create({
+      name: normalizedName,
       email: normalizedEmail,
       password,
-      role: "staff"
+      role: "staff",
+      isActive: false
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
-      message: "Registration successful",
-      token: generateToken(user._id),
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role
-      }
+      pendingApproval: true,
+      message:
+        "Registration successful. Waiting for admin approval."
     });
 
   } catch (error) {
+
     if (error.code === 11000) {
       return res.status(409).json({
+        success: false,
         message: "Email already registered"
       });
     }
 
-    console.error(error.message);
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid registration details"
+      });
+    }
 
-    res.status(500).json({
+    console.error("Registration error:", error.name);
+
+    return res.status(500).json({
+      success: false,
       message: "Registration failed"
     });
   }
 };
 
-// Login User
+/* =========================================
+   LOGIN USER
+========================================= */
+
 exports.login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
     if (
       typeof email !== "string" ||
       typeof password !== "string" ||
       !email.trim() ||
       !password ||
-      Buffer.byteLength(password) > 72
+      email.length > 254 ||
+      Buffer.byteLength(password, "utf8") > 72
     ) {
       return res.status(400).json({
+        success: false,
         message: "Valid email and password are required"
       });
     }
@@ -105,19 +139,25 @@ exports.login = async (req, res) => {
       email: email.trim().toLowerCase()
     }).select("+password");
 
-    if (!user || !(await user.comparePassword(password))) {
+    if (
+      !user ||
+      !(await user.comparePassword(password))
+    ) {
       return res.status(401).json({
+        success: false,
         message: "Invalid email or password"
       });
     }
 
     if (!user.isActive) {
       return res.status(403).json({
-        message: "Account is disabled"
+        success: false,
+        message:
+          "Account is inactive. Please contact the administrator for approval."
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Login successful",
       token: generateToken(user._id),
@@ -130,18 +170,31 @@ exports.login = async (req, res) => {
     });
 
   } catch (error) {
-    console.error(error.message);
 
-    res.status(500).json({
+    console.error("Login error:", error.name);
+
+    return res.status(500).json({
+      success: false,
       message: "Login failed"
     });
   }
 };
 
-// Get Current User
+/* =========================================
+   GET CURRENT USER
+========================================= */
+
 exports.getMe = async (req, res) => {
-  res.status(200).json({
+  return res.status(200).json({
     success: true,
-    user: req.user
+    user: {
+      id: req.user._id,
+      _id: req.user._id,
+      name: req.user.name,
+      email: req.user.email,
+      role: req.user.role,
+      isActive: req.user.isActive,
+      createdAt: req.user.createdAt
+    }
   });
 };

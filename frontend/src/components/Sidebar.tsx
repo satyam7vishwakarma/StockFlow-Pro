@@ -1,3 +1,4 @@
+
 import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -11,6 +12,7 @@ import {
   Settings,
   X,
   Boxes,
+  ShieldCheck,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 
@@ -63,6 +65,12 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
       name: "Reports",
       path: "/reports",
       icon: BarChart3,
+      adminOnly: true,
+    },
+    {
+      name: "User Management",
+      path: "/users",
+      icon: ShieldCheck,
       adminOnly: true,
     },
     {

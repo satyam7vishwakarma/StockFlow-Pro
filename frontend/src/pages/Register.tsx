@@ -1,24 +1,25 @@
+
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
-import { Package, Eye, EyeOff } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { Link, useNavigate } from "react-router-dom";
+import { Package, UserPlus, ShieldCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import axios from "axios";
+import api from "../services/api";
 
 export default function Register() {
-  const { register, user, loading } = useAuth();
   const navigate = useNavigate();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+
+    if (loading) return;
 
     if (password.length < 8) {
       toast.error("Password must be at least 8 characters");
@@ -30,156 +31,149 @@ export default function Register() {
       return;
     }
 
-    setSubmitting(true);
-
     try {
-      await register({ name, email, password });
-      toast.success("Account created successfully!");
-      navigate("/dashboard", { replace: true });
+      setLoading(true);
+
+      const response = await api.post("/auth/register", {
+        name: name.trim(),
+        email: email.trim(),
+        password,
+      });
+
+      toast.success(
+        response.data.message ||
+          "Registration submitted for approval"
+      );
+
+      navigate("/login", { replace: true });
+
     } catch (error) {
       toast.error(
         axios.isAxiosError(error)
           ? error.response?.data?.message || "Registration failed"
-          : "Something went wrong"
+          : "Registration failed"
       );
     } finally {
-      setSubmitting(false);
+      setLoading(false);
     }
   };
 
-  if (loading) return null;
-
-  if (user) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
   const inputClass =
-    "w-full bg-slate-800 border border-slate-700 rounded-lg px-4 py-3 text-white outline-none focus:border-blue-500 mt-2";
+    "w-full rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-white outline-none focus:border-blue-500";
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-5">
-      <div className="w-full max-w-md">
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900 p-6 sm:p-8 shadow-2xl">
 
-        <div className="text-center mb-6">
-          <div className="bg-blue-600 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <Package size={34} className="text-white" />
+        <div className="flex justify-center mb-4">
+          <div className="rounded-2xl bg-blue-600 p-4">
+            <Package className="text-white" size={32} />
+          </div>
+        </div>
+
+        <h1 className="text-3xl font-bold text-white text-center">
+          StockFlow Pro
+        </h1>
+
+        <p className="text-slate-400 text-center mt-2 mb-6">
+          Create your staff account
+        </p>
+
+        <div className="flex gap-3 rounded-xl bg-blue-500/10 border border-blue-500/30 p-4 mb-6">
+          <ShieldCheck className="text-blue-400 shrink-0" size={22} />
+
+          <p className="text-sm text-blue-300">
+            Your account requires administrator approval
+            before you can log in.
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+
+          <div>
+            <label className="block text-sm text-slate-300 mb-2">
+              Full Name
+            </label>
+            <input
+              className={inputClass}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Enter full name"
+              autoComplete="name"
+              maxLength={100}
+              required
+            />
           </div>
 
-          <h1 className="text-3xl font-bold text-white">
-            StockFlow Pro
-          </h1>
+          <div>
+            <label className="block text-sm text-slate-300 mb-2">
+              Email Address
+            </label>
+            <input
+              type="email"
+              className={inputClass}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Enter email address"
+              autoComplete="email"
+              required
+            />
+          </div>
 
-          <p className="text-slate-400 mt-2">
-            Start managing your business
-          </p>
-        </div>
+          <div>
+            <label className="block text-sm text-slate-300 mb-2">
+              Password
+            </label>
+            <input
+              type="password"
+              className={inputClass}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Minimum 8 characters"
+              autoComplete="new-password"
+              minLength={8}
+              required
+            />
+          </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl">
+          <div>
+            <label className="block text-sm text-slate-300 mb-2">
+              Confirm Password
+            </label>
+            <input
+              type="password"
+              className={inputClass}
+              value={confirmPassword}
+              onChange={(e) =>
+                setConfirmPassword(e.target.value)
+              }
+              placeholder="Confirm your password"
+              autoComplete="new-password"
+              required
+            />
+          </div>
 
-          <h2 className="text-2xl font-bold text-white mb-6">
-            Create Account
-          </h2>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full flex items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 disabled:opacity-50"
+          >
+            <UserPlus size={20} />
+            {loading ? "Submitting..." : "Request Registration"}
+          </button>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+        </form>
 
-            <div>
-              <label htmlFor="name" className="text-slate-300 text-sm">
-                Full Name
-              </label>
+        <p className="text-center text-slate-400 mt-6 text-sm">
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="text-blue-400 hover:underline font-semibold"
+          >
+            Login
+          </Link>
+        </p>
 
-              <input
-                id="name"
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter full name"
-                autoComplete="name"
-                required
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="email" className="text-slate-300 text-sm">
-                Email Address
-              </label>
-
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter email"
-                autoComplete="email"
-                required
-                className={inputClass}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="password" className="text-slate-300 text-sm">
-                Password
-              </label>
-
-              <div className="relative">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 8 characters"
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                  className={`${inputClass} pr-12`}
-                />
-
-                <button
-                  type="button"
-                  aria-label={showPassword ? "Hide password" : "Show password"}
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-5 text-slate-400"
-                >
-                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label htmlFor="confirmPassword" className="text-slate-300 text-sm">
-                Confirm Password
-              </label>
-
-              <input
-                id="confirmPassword"
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Confirm password"
-                autoComplete="new-password"
-                required
-                className={inputClass}
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-semibold mt-3 disabled:opacity-50"
-            >
-              {submitting ? "Creating Account..." : "Create Account"}
-            </button>
-
-          </form>
-
-          <p className="text-center text-slate-400 text-sm mt-6">
-            Already have an account?{" "}
-            <Link to="/login" className="text-blue-400 hover:underline">
-              Sign In
-            </Link>
-          </p>
-
-        </div>
       </div>
     </div>
   );

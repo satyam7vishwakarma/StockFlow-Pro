@@ -1,3 +1,4 @@
+
 import {
   BrowserRouter,
   Routes,
@@ -28,6 +29,7 @@ import Inventory from "./pages/Inventory";
 import Billing from "./pages/Billing";
 import Reports from "./pages/Reports";
 import Settings from "./pages/Settings";
+import Users from "./pages/Users";
 
 /* =========================================
    MAIN APPLICATION
@@ -126,6 +128,13 @@ export default function App() {
             <Route
               path="/reports"
               element={<Reports />}
+            />
+
+            {/* USER MANAGEMENT */}
+
+            <Route
+              path="/users"
+              element={<Users />}
             />
 
             {/* SETTINGS */}
