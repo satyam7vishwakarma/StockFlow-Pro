@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build files
+dist/
+build/
+coverage/
+.vite/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+
+# Editor files
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Database backups
+backups/
+MongoDB-Backup*/
+*.bson
+*.dump
+
+# Temporary files
+temp/
+tmp/
+*.tmp
+
+# Uploaded files
+uploads/
+
+# Private keys
+*.pem
+*.key
